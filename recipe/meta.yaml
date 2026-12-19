@@ -9,7 +9,7 @@ source:
   sha256: c8609f9cdafde14de7ec7cb406dac9507add1d536df8d3c3e3d3d9c1cd864066
 
 build:
-  number: 0
+  number: 1
   skip: true  # [not linux]
 
 requirements:
@@ -38,16 +38,24 @@ test:
   commands:
     - test -f "${PREFIX}/bin/Xvfb"
     - Xvfb -help 2>&1 | grep -qi "screen scrn WxHxD"
+    # share/X11/xkb is xkeyboard-config's compatibility symlink
+    - test -d "${PREFIX}/share/X11/xkb/rules"
+    # the socket appears before the keymap is compiled, so also check the log
     - |
-      Xvfb :98 -screen 0 1280x1024x24 -nolisten tcp -noreset &
+      mkdir -p /tmp/.X11-unix
+      Xvfb :98 -screen 0 1280x1024x24 -nolisten tcp > "${SRC_DIR}/xvfb.log" 2>&1 &
       XVFB_PID=$!
       RC=1
       for i in $(seq 1 30); do
         if [ -e /tmp/.X11-unix/X98 ] || [ -e /tmp/.X98-lock ]; then RC=0; break; fi
         sleep 0.5
       done
+      sleep 1
+      kill -0 "${XVFB_PID}" 2>/dev/null || RC=1
       kill "${XVFB_PID}" 2>/dev/null || true
       wait "${XVFB_PID}" 2>/dev/null || true
+      cat "${SRC_DIR}/xvfb.log"
+      if grep -qi "Failed to compile keymap" "${SRC_DIR}/xvfb.log"; then RC=1; fi
       exit ${RC}
 
 about:

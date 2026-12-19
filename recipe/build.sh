@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 set -ex
 
-# writable dir for xkbcomp's compiled keymaps at runtime
-mkdir -p "${PREFIX}/share/X11/xkb/compiled"
-touch "${PREFIX}/share/X11/xkb/compiled/.keep"
+# Keep compiled keymaps in our own prefix: share/X11/xkb belongs to
+# xkeyboard-config, which installs it as a symlink to share/xkeyboard-config-2.
+mkdir -p "${PREFIX}/share/xorg-xvfb-server/xkb-compiled"
+touch "${PREFIX}/share/xorg-xvfb-server/xkb-compiled/.keep"
 
 # stub dri.pc so meson resolves dependency('dri'); sets DRI_DRIVER_PATH
 mkdir -p "${PREFIX}/lib/pkgconfig"
@@ -20,6 +21,7 @@ EOF
 mkdir -p "${PREFIX}/include/GL/internal"
 cp "${RECIPE_DIR}/dri_interface.h" "${PREFIX}/include/GL/internal/dri_interface.h"
 
+# xkb_dir keeps the conventional path that xkeyboard-config provides
 meson setup builddir ${MESON_ARGS} \
     -Dxvfb=true \
     -Dxorg=false \
@@ -47,7 +49,7 @@ meson setup builddir ${MESON_ARGS} \
     -Ddefault_font_path=built-ins \
     -Dxkb_dir="${PREFIX}/share/X11/xkb" \
     -Dxkb_bin_dir="${PREFIX}/bin" \
-    -Dxkb_output_dir="${PREFIX}/share/X11/xkb/compiled"
+    -Dxkb_output_dir="${PREFIX}/share/xorg-xvfb-server/xkb-compiled"
 
 meson compile -C builddir -j ${CPU_COUNT}
 meson install -C builddir
