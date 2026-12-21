@@ -9,7 +9,7 @@ source:
   sha256: c8609f9cdafde14de7ec7cb406dac9507add1d536df8d3c3e3d3d9c1cd864066
 
 build:
-  number: 0
+  number: 1
   skip: true  # [not linux]
 
 requirements:
@@ -30,6 +30,8 @@ requirements:
     - pixman
     - openssl
     - libgl-devel
+    - xkbcomp
+    - xkeyboard-config
   run:
     - xkbcomp
     - xkeyboard-config
@@ -38,17 +40,18 @@ test:
   commands:
     - test -f "${PREFIX}/bin/Xvfb"
     - Xvfb -help 2>&1 | grep -qi "screen scrn WxHxD"
+    - test -d "${PREFIX}/share/X11/xkb/rules"
+    - test ! -e "${PREFIX}/share/X11/xkb/compiled"
     - |
-      Xvfb :98 -screen 0 1280x1024x24 -nolisten tcp -noreset &
+      Xvfb -displayfd 1 -screen 0 1280x1024x24 -nolisten tcp -noreset > display.txt &
       XVFB_PID=$!
-      RC=1
-      for i in $(seq 1 30); do
-        if [ -e /tmp/.X11-unix/X98 ] || [ -e /tmp/.X98-lock ]; then RC=0; break; fi
+      for i in $(seq 1 60); do
+        if [ -s display.txt ]; then break; fi
         sleep 0.5
       done
       kill "${XVFB_PID}" 2>/dev/null || true
       wait "${XVFB_PID}" 2>/dev/null || true
-      exit ${RC}
+      test -s display.txt
 
 about:
   home: https://www.x.org/
