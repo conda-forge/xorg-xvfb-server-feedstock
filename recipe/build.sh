@@ -1,10 +1,6 @@
 #!/usr/bin/env bash
 set -ex
 
-# writable dir for xkbcomp's compiled keymaps at runtime
-mkdir -p "${PREFIX}/share/X11/xkb/compiled"
-touch "${PREFIX}/share/X11/xkb/compiled/.keep"
-
 # stub dri.pc so meson resolves dependency('dri'); sets DRI_DRIVER_PATH
 mkdir -p "${PREFIX}/lib/pkgconfig"
 cat > "${PREFIX}/lib/pkgconfig/dri.pc" <<EOF
@@ -44,10 +40,7 @@ meson setup builddir ${MESON_ARGS} \
     -Ddocs-pdf=false \
     -Dglx=true \
     -Dsha1=libcrypto \
-    -Ddefault_font_path=built-ins \
-    -Dxkb_dir="${PREFIX}/share/X11/xkb" \
-    -Dxkb_bin_dir="${PREFIX}/bin" \
-    -Dxkb_output_dir="${PREFIX}/share/X11/xkb/compiled"
+    -Ddefault_font_path=built-ins
 
 meson compile -C builddir -j ${CPU_COUNT}
 meson install -C builddir
